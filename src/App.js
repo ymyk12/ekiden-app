@@ -40,7 +40,7 @@ const ManagerDashboard = lazy(() => import("./components/ManagerDashboard"));
 const OBView = lazy(() => import("./components/OBView"));
 
 // --- App Version ---
-const APP_LAST_UPDATED = "6.8.3";
+const APP_LAST_UPDATED = "6.8.4";
 
 // FCM Web Push 用の公開鍵（Firebaseコンソール > Cloud Messaging > ウェブ構成）
 const FCM_VAPID_KEY =
@@ -201,6 +201,22 @@ const App = () => {
   useEffect(() => {
     ensureLogsMonth((checkDate || "").slice(0, 7));
   }, [checkDate, ensureLogsMonth]);
+  // 監督レポートの「Past 12 Months Trends」は直近12か月ぶんのログが必要。
+  // 基本の購読は直近3か月なので、それより前の月を追加で読み込む。
+  const trendPeriodId = targetPeriod?.type === "month" ? targetPeriod.id : "";
+  useEffect(() => {
+    if (role !== ROLES.COACH && role !== ROLES.ADMIN) return;
+    const match = (trendPeriodId || "").match(/month_(\d{4})_(\d{1,2})/);
+    if (!match) return;
+    const y = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10);
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(y, m - 1 - i, 1);
+      ensureLogsMonth(
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      );
+    }
+  }, [role, trendPeriodId, ensureLogsMonth]);
 
   // 監督モードで選択中の選手情報をリアルタイムに同期する
   useEffect(() => {
